@@ -560,8 +560,8 @@ function mathProcessor2( $sEquation, $arData, $eqobject, $debug = 0) {
              if ($eqobject->elog_count < 10) {
                 error_log( 'Error Executing Object:' . $eqobject->name);
                 error_log( 'Equation:' .  $eqobject->equation);
+                error_log( "NULL Variable $thisvar: ");
                 error_log( 'Data:' .  print_r($eqobject->arData,1));
-                error_log( 'Caught exception: ' .  $e->getMessage());
              }
           } else {
              $rval = $arData[$thisvar];

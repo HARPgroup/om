@@ -3296,6 +3296,12 @@ class modelSubObject extends modelObject {
        $this->vars[] = $this->name . "_" . $thisvar;
     }
   }
+  function flushMemoryLog2file() {
+    // sub-classes generally do NOT have their own log files
+    // so we return here, but theoretically, they *Could* and thus 
+    // should sub-class
+    return;
+  }
 }
    
 
@@ -4192,7 +4198,7 @@ class modelContainer extends modelObject {
             $this->timer->step();
          }
       }
-      $outmesg = "<b>Finished model interations -- starting post processing<br>";
+      $outmesg = "<b>Finished model iterations -- starting post processing<br>";
       error_log($outmesg);
       $this->systemLog($outmesg,1);
       
@@ -6906,9 +6912,16 @@ class timeSeriesFile extends timeSeriesInput {
     if (!is_array($this->file_info)) {
       $this->file_info = array();
     }
-    $this->file_info['path'] = $this->getFileName();
+    $fname = $this->getFileName();
+    $this->tsfile = $this->getFileName();
+    $this->file_info['path'] = $fname;
     $this->file_info['location_type'] = ($this->location_type == 1) ? 'Remote' : 'Unknown';
-    $fe = fopen($this->getFileName(),'r');
+    try {
+      $fe = fopen($fname,'r');
+    } catch (Throwable $e){
+      error_log("$this->name ($this->componentid) could not open file $fname");
+      error_log("File open result: $fe for " . $this->getFileName());
+    }
     if ($fe) {
       $this->file_info['handle'] = $fe;
     }
@@ -6917,6 +6930,7 @@ class timeSeriesFile extends timeSeriesInput {
       $this->file_info['filemtime'] = filemtime($file_info['path']);
       $this->file_info['filesize'] = filesize($file_info['path']);
     }
+    return $fe;
   }
   
   function getFileName() {
@@ -6952,19 +6966,15 @@ class timeSeriesFile extends timeSeriesInput {
   function init() {
     #$debug = 1;
     $this->cache_ts = 1;
-    $fe = fopen($this->getFileName(),'r');
-    if ($this->debug) {
-      $this->logDebug("Opening for reading: " . $this->getFileName() . "<br>");
-    }
+    $fe = $this->getFileInfo();
     if ($fe) {
-      $this->tsfile = $this->getFileName();
       if ($this->location_type == 0) {
         fclose($fe);
       }
     } else {
-      $this->logError("Failed to open " . $this->getFileName() . "<br>");
+      $this->logError("Failed to open " . $this->tsfile . "<br>");
       if ($this->debug) {
-        $this->logDebug("Failed to open " . $this->getFileName() . "<br>");
+        $this->logDebug("Failed to open " . $this->tsfile . "<br>");
       }
     }
     parent::init();

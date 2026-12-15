@@ -2319,22 +2319,33 @@ class modelObject {
   }
 
   function flushDebugToFile() {
-    if ($this->debugfile == '') {
+    if (strlen($this->debugfile) === 0) {
        $this->setDebugFile();
     }
     if (filesize($this->outdir . "/" . $this->debugfile) >= $this->maxdebugfile) {
        $this->debugstring .= "<br>Max debug file size of $this->maxdebugfile exceeded.  Debugging suspended.<br>";
        $this->debug = 0;
     }
-    $dfp = fopen($this->outdir . "/" . $this->debugfile,'a');
-    fwrite($dfp, $this->debugstring);
+	
+	try {
+      $dfp = fopen($this->outdir . "/" . $this->debugfile,'a');
+    } catch (Throwable $e){
+      error_log("$this->name ($this->componentid) could not open file $this->debugfile");
+    }
+    
+	fwrite($dfp, $this->debugstring);
     $this->debugstring = '';
     fclose($dfp);
   }
 
   function setDebugFile() {
     $this->debugfile = 'debuglog.' . $this->sessionid . '.' . $this->componentid . '.log';
-    $dfp = fopen($this->outdir . "/" . $this->debugfile,'w');
+	try {
+      $dfp = fopen($this->outdir . "/" . $this->debugfile,'w');
+    } catch (Throwable $e){
+      error_log("$this->name ($this->componentid) could not open file $this->debugfile");
+    }
+	
     if ($dfp) {
        fwrite($dfp,"<html><body>");
        fclose($dfp);
